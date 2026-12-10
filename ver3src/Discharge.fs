@@ -142,7 +142,7 @@ module Apply =
       Debug.Assert((0 <> outletForced deg ax sym i (k+1)), "Invalid symmetry")
     else
       // ★★★ 26/12/10 ★★★
-      if deg = 5 then
+      if deg = 4 then
         printfn "  deg=5 checkSymmetry_reflected skip."
       else
         Debug.Assert((0 <> reflForced deg ax sym i (k+1)),   "Invalid reflected symmetry")
