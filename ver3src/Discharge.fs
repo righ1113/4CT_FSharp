@@ -43,49 +43,49 @@ module CaseSplit =
   let sym : Const.TpPosout = {number = symNum; nolines = symNol; value = symVal; pos = symPos; plow = symLow; pupp = symUpp; xx = symXxx}
   let mutable nosym: int = 0
   let rec downNosym lev =
-    if nosym < 1 || sym.nolines.[nosym - 1] - 1 < lev then
+    if nosym < 1 || sym.nolines[nosym - 1] - 1 < lev then
       printfn "  nosym: %d" nosym; ()
     else
       nosym <- nosym - 1; downNosym lev
   let run deg (ax : Const.TpAxle) n m lineCnt =
-    ax.low.[ax.lev+1] <- Array.copy ax.low.[ax.lev]
-    ax.upp.[ax.lev+1] <- Array.copy ax.upp.[ax.lev]
-    let aLowN, aUppN = ax.low.[ax.lev].[n], ax.upp.[ax.lev].[n]
+    ax.low[ax.lev+1] <- Array.copy ax.low[ax.lev]
+    ax.upp[ax.lev+1] <- Array.copy ax.upp[ax.lev]
+    let aLowN, aUppN = ax.low[ax.lev][n], ax.upp[ax.lev][n]
     if m > 0 then
       // new lower bound
       if aLowN >= m || m > aUppN then
         Debug.Assert(false, "Invalid lower bound in condition")
       else
-        ax.upp.[ax.lev]    .[n] <- m - 1
-        ax.low.[ax.lev + 1].[n] <- m
+        ax.upp[ax.lev][n]     <- m - 1
+        ax.low[ax.lev + 1][n] <- m
     else
       // new upper bound
       if aLowN > -m || -m >= aUppN then
         Debug.Assert(false, "Invalid upper bound in condition")
       else
-        ax.low.[ax.lev]    .[n] <- 1 - m
-        ax.upp.[ax.lev + 1].[n] <- -m
+        ax.low[ax.lev][n]     <- 1 - m
+        ax.upp[ax.lev + 1][n] <- -m
     // remember symmetry unless contains a fan vertex
     let mutable good = true
     for i in 0..ax.lev do
-      if (nn.[i] > 2 * deg || nn.[i] < 1) then good <- false
+      if (nn[i] > 2 * deg || nn[i] < 1) then good <- false
     if good then // remember symmetry
       Debug.Assert((nosym < Const.MAXSYM), "Too many symmetries")
-      sym.number.[nosym] <- lineCnt
-      sym.value.[nosym] <- 1
-      sym.nolines.[nosym] <- ax.lev + 1
+      sym.number[nosym]  <- lineCnt
+      sym.value[nosym]   <- 1
+      sym.nolines[nosym] <- ax.lev + 1
       for i: int32 in 0..ax.lev do
-        sym.pos.[nosym].[i] <- nn.[i]
-        if (mm.[i] > 0) then
-          sym.plow.[nosym].[i] <- mm.[i]
-          sym.pupp.[nosym].[i] <- Const.INFTY
+        sym.pos[nosym][i] <- nn[i]
+        if (mm[i] > 0) then
+          sym.plow[nosym][i] <- mm[i]
+          sym.pupp[nosym][i] <- Const.INFTY
         else
-          sym.plow.[nosym].[i] <- 5
-          sym.pupp.[nosym].[i] <- -mm.[i]
-    nn.[ax.lev]     <- n
-    nn.[ax.lev + 1] <- 0
-    mm.[ax.lev]     <- m
-    mm.[ax.lev + 1] <- 0
+          sym.plow[nosym][i] <- 5
+          sym.pupp[nosym][i] <- -mm[i]
+    nn[ax.lev]     <- n
+    nn[ax.lev + 1] <- 0
+    mm[ax.lev]     <- m
+    mm[ax.lev + 1] <- 0
     if good then nosym <- nosym + 1
     {ax with lev = ax.lev + 1}
 
@@ -95,49 +95,49 @@ module Apply =
   let outletForced deg (ax : Const.TpAxle) (sym : Const.TpPosout) ii xx =
     try
       let x = xx - 1
-      for i = 0 to sym.nolines.[ii] - 1 do
-        let mutable p = sym.pos.[ii].[i]
+      for i = 0 to sym.nolines[ii] - 1 do
+        let mutable p = sym.pos[ii][i]
         p <- if x + (p - 1) % deg < deg then p + x else p + x - deg
-        if sym.plow.[ii].[i] > ax.low.[ax.lev].[p] || sym.pupp.[ii].[i] < ax.upp.[ax.lev].[p] then raise (Return 0)
-      sym.value.[ii]
+        if sym.plow[ii][i] > ax.low[ax.lev][p] || sym.pupp[ii][i] < ax.upp[ax.lev][p] then raise (Return 0)
+      sym.value[ii]
     with
     | Return x -> x
   let outletPermitted deg (ax : Const.TpAxle) (sym : Const.TpPosout) ii xx =
     try
       let x = xx - 1
-      for i = 0 to sym.nolines.[ii] - 1 do
-        let mutable p = sym.pos.[ii].[i]
+      for i = 0 to sym.nolines[ii] - 1 do
+        let mutable p = sym.pos[ii][i]
         p <- if x + (p - 1) % deg < deg then p + x else p + x - deg
-        if sym.plow.[ii].[i] > ax.upp.[ax.lev].[p] || sym.pupp.[ii].[i] < ax.low.[ax.lev].[p] then raise (Return 0)
-      sym.value.[ii]
+        if sym.plow[ii][i] > ax.upp[ax.lev][p] || sym.pupp[ii][i] < ax.low[ax.lev][p] then raise (Return 0)
+      sym.value[ii]
     with
     | Return x -> x
   let reflForced deg (ax : Const.TpAxle) (sym : Const.TpPosout) ii xx =
     try
       let x = xx - 1
-      for i = 0 to sym.nolines.[ii] - 1 do
-        let mutable q, p = 0, sym.pos.[ii].[i]
+      for i = 0 to sym.nolines[ii] - 1 do
+        let mutable q, p = 0, sym.pos[ii][i]
         p <- if x + (p - 1) % deg < deg then p + x else p + x - deg
         if p < 1 || p > 2 * deg then raise (Return 0)
         elif p <= deg           then q <- deg - p + 1
         elif p < 2 * deg        then q <- 3 * deg - p
         else                         q <- 2 * deg
-        if sym.plow.[ii].[i] > ax.low.[ax.lev].[q] || sym.pupp.[ii].[i] < ax.upp.[ax.lev].[q] then raise (Return 0)
-      sym.value.[ii]
+        if sym.plow[ii][i] > ax.low[ax.lev][q] || sym.pupp[ii][i] < ax.upp[ax.lev][q] then raise (Return 0)
+      sym.value[ii]
     with
     | Return x -> x
   let run deg (ax : Const.TpAxle) (strL : string list) (sym : Const.TpPosout) nosym =
-    let k       = int (Int32.Parse strL.[0])
-    let epsilon = int (Int32.Parse strL.[1])
-    let level   = int (Int32.Parse strL.[2])
-    let line    = int (Int32.Parse strL.[3])
+    let k       = int (Int32.Parse strL[0])
+    let epsilon = int (Int32.Parse strL[1])
+    let level   = int (Int32.Parse strL[2])
+    let line    = int (Int32.Parse strL[3])
     let i       = Array.findIndex (fun (x: int) -> x = line) sym.number
     Debug.Assert((k >= 0 &&
-                  k <= Array.head ax.low.[ax.lev] &&
+                  k <= Array.head ax.low[ax.lev] &&
                   epsilon >= 0 &&
-                  epsilon <= 1),                "Illegal symmetry")
-    Debug.Assert((i < nosym),                   "No symmetry as requested")
-    Debug.Assert((sym.nolines.[i] = level + 1), "Level mismatch")
+                  epsilon <= 1),               "Illegal symmetry")
+    Debug.Assert((i < nosym),                  "No symmetry as requested")
+    Debug.Assert((sym.nolines[i] = level + 1), "Level mismatch")
     if epsilon = 0 then
       Debug.Assert((0 <> outletForced deg ax sym i (k+1)), "Invalid symmetry")
     else
@@ -155,13 +155,13 @@ module Adjmat =
   type Way = Forward | Backward
   let adjmat = Array.init (Const.CARTVERT) (fun _ -> Array.zeroCreate Const.CARTVERT)
   let chgAdjmat a b c way =
-    adjmat.[a].[b] <- c
+    adjmat[a][b] <- c
     if way = Forward then
-      adjmat.[c].[a] <- b
-      adjmat.[b].[c] <- a
+      adjmat[c][a] <- b
+      adjmat[b][c] <- a
     else
-      adjmat.[b].[c] <- a
-      adjmat.[c].[a] <- b
+      adjmat[b][c] <- a
+      adjmat[c][a] <- b
   let doFan deg i k =
     let a = if i = 1 then 2 * deg else deg + i - 1
     let b, c, d, e = deg + i, 2 * deg + i, 3 * deg + i, 4 * deg + i
@@ -179,13 +179,13 @@ module Adjmat =
   let resetAdjmat deg (ax : Const.TpAxle) =
     for a = 0 to Const.CARTVERT - 1 do
       for b = 0 to Const.CARTVERT - 1 do
-        adjmat.[a].[b] <- -1
+        adjmat[a][b] <- -1
     for i = 1 to deg do
       let h = if i = 1 then deg else i - 1
       chgAdjmat 0 h i Forward
       let a = deg + h
       chgAdjmat i h a Forward
-      if ax.upp.[ax.lev].[i] < 9 then doFan deg i ax.upp.[ax.lev].[i]
+      if ax.upp[ax.lev][i] < 9 then doFan deg i (ax.upp[ax.lev][i])
 
 
 module Rules =
@@ -199,37 +199,37 @@ module Rules =
   let private posout : Const.TpPosout = {number = symNum; nolines = symNol; value = symVal; pos = symPos; plow = symLow; pupp = symUpp; xx = symXxx}
   let doOutlet deg axles number (zzz : int array) (bbb : int array) index (xxx : int array) (yyy : int array) =
     Adjmat.resetAdjmat deg axles
-    posout.nolines.[index] <- zzz.[0] - 1
-    posout.number.[index]  <- number
+    posout.nolines[index] <- zzz[0] - 1
+    posout.number[index]  <- number
     let phi = Array.replicate 17 (-1)
     let mutable k = 0
-    phi.[0]              <- if number > 0 then 1 else 0
-    phi.[1]              <- if number > 0 then 0 else 1
-    posout.value.[index] <- if number > 0 then 1 else -1
+    phi[0]               <- if number > 0 then 1 else 0
+    phi[1]               <- if number > 0 then 0 else 1
+    posout.value[index]  <- if number > 0 then 1 else -1
     k                    <- if number > 0 then 1 else 0
-    posout.pos.[index].[0] <- 1
+    posout.pos[index][0] <- 1
     // # compute phi
     let mutable i = 0
     let rec loop j =
-      if j >= zzz.[0] then 1
+      if j >= zzz[0] then 1
       else
-        posout.plow.[index].[i] <- bbb.[j] / 10
-        posout.pupp.[index].[i] <- bbb.[j] % 10
-        if posout.pupp.[index].[i] = 9 then posout.pupp.[index].[i] <- Const.INFTY
-        if posout.plow.[index].[i] = 0 then posout.plow.[index].[i] <- posout.pupp.[index].[i]
+        posout.plow[index][i] <- bbb[j] / 10
+        posout.pupp[index][i] <- bbb[j] % 10
+        if posout.pupp[index][i] = 9 then posout.pupp[index][i] <- Const.INFTY
+        if posout.plow[index][i] = 0 then posout.plow[index][i] <- posout.pupp[index][i]
         if j = k then
-          if not (posout.plow.[index].[i] <= deg && deg <= posout.pupp.[index].[i]) then 0
+          if not (posout.plow[index][i] <= deg && deg <= posout.pupp[index][i]) then 0
           else loop (j + 1) // contine # if above true then outlet cannot apply for this degree
         else
           let mutable u = 0
           if j >= 2 then // # now computing T->pos[i]
-            u <- phi.[xxx.[zzz.[j]]]
-            let v = phi.[yyy.[zzz.[j]]]
-            posout.pos.[index].[i] <- Adjmat.adjmat.[u].[v]
-            phi.[zzz.[j]]          <- Adjmat.adjmat.[u].[v]
-          u <- posout.pos.[index].[i]
+            u <- phi[xxx[zzz[j]]]
+            let v = phi[yyy[zzz[j]]]
+            posout.pos[index][i] <- Adjmat.adjmat[u][v]
+            phi[zzz[j]]          <- Adjmat.adjmat[u][v]
+          u <- posout.pos[index][i]
           // # update adjmat
-          if u <= deg && posout.plow.[index].[i] = posout.pupp.[index].[i] then Adjmat.doFan deg u posout.plow.[index].[i]
+          if u <= deg && posout.plow[index][i] = posout.pupp[index][i] then Adjmat.doFan deg u (posout.plow[index][i])
           i <- i + 1; loop (j + 1)
     loop 0
   let readFileRulesD2 =
@@ -243,68 +243,64 @@ module Rules =
     let u = [|0; 0; 0; 1; 0; 3; 2; 1; 4; 3; 8; 3; 0; 0; 5; 6; 15|]
     let v = [|0; 0; 1; 0; 2; 0; 1; 3; 2; 5; 2; 9; 4; 12; 0; 1; 1|]
     let rules = readFileRulesD2
-    // # p rules[10]['z']
     // # set data
     let mutable index = 0
     for line in rules do
       if line.Comment = "invert" then
-        if 0 <> doOutlet deg axles  line.Z.[1] line.Z line.B index v u then index <- index + 1
-        if 0 <> doOutlet deg axles -line.Z.[1] line.Z line.B index v u then index <- index + 1
+        if 0 <> doOutlet deg axles  line.Z[1] line.Z line.B index v u then index <- index + 1
+        if 0 <> doOutlet deg axles -line.Z[1] line.Z line.B index v u then index <- index + 1
       else
-        if 0 <> doOutlet deg axles  line.Z.[1] line.Z line.B index u v then index <- index + 1
-        if 0 <> doOutlet deg axles -line.Z.[1] line.Z line.B index u v then index <- index + 1
+        if 0 <> doOutlet deg axles  line.Z[1] line.Z line.B index u v then index <- index + 1
+        if 0 <> doOutlet deg axles -line.Z[1] line.Z line.B index u v then index <- index + 1
     // # データを2回重ねる
     printfn "nouts: %d" index
     for i = 0 to index - 1 do
-      posout.number.[i + index]  <- posout.number.[i]
-      posout.nolines.[i + index] <- posout.nolines.[i]
-      posout.value.[i + index]   <- posout.value.[i]
-      posout.pos.[i + index]     <- Array.copy posout.pos.[i]
-      posout.plow.[i + index]    <- Array.copy posout.plow.[i]
-      posout.pupp.[i + index]    <- Array.copy posout.pupp.[i]
-      posout.xx.[i + index]      <- posout.xx.[i]
+      posout.number[i + index]  <- posout.number[i]
+      posout.nolines[i + index] <- posout.nolines[i]
+      posout.value[i + index]   <- posout.value[i]
+      posout.pos[i + index]     <- Array.copy posout.pos[i]
+      posout.plow[i + index]    <- Array.copy posout.plow[i]
+      posout.pupp[i + index]    <- Array.copy posout.pupp[i]
+      posout.xx[i + index]      <- posout.xx[i]
     posout
 
 
 module Dischg =
-  // let private readFileRulesD =
-  //   let ind = Const.TpDiRules.Parse <| File.ReadAllText "data/DiRules07.txt"
-  //   {number = ind.A; nolines = ind.B; value = ind.C; pos = ind.D; plow = ind.E; pupp = ind.F; xx = ind.G} : Const.TpPosout
   let mutable private posout =
     {number = null; nolines = null; value = null; pos = null; plow = null; pupp = null; xx = null} : Const.TpPosout
   let mutable private initEnd = false
   let rec private dischgCoreSub5 deg (ax0 : Const.TpAxle) forcedch allowedch0 (s : int array) maxch pos0 depth =
     let mutable allowedch = allowedch0
     let rec loop pos =
-      if   s.[pos] >= 99 then 0
-      elif s.[pos] <> 0 || posout.value.[pos] < 0 then loop (pos + 1) // continue
+      if   s[pos] >= 99 then 0
+      elif s[pos] <> 0 || posout.value[pos] < 0 then loop (pos + 1) // continue
       else
         // /* accepting positioned outlet PO, computing AA */
-        let x = posout.xx.[pos]
+        let x = posout.xx[pos]
         let axlesLow = Array.init (Const.MAXLEV + 1) (fun _ -> Array.zeroCreate Const.CARTVERT)
         let axlesUpp = Array.init (Const.MAXLEV + 1) (fun _ -> Array.zeroCreate Const.CARTVERT)
         let ax = {low = axlesLow; upp = axlesUpp; lev = ax0.lev} : Const.TpAxle
-        ax.low.[ax.lev] <- Array.copy ax0.low.[ax0.lev]
-        ax.upp.[ax.lev] <- Array.copy ax0.upp.[ax0.lev]
-        for i = 0 to posout.nolines.[pos] - 1 do
-          let mutable p = posout.pos.[pos].[i]
+        ax.low[ax.lev] <- Array.copy ax0.low[ax0.lev]
+        ax.upp[ax.lev] <- Array.copy ax0.upp[ax0.lev]
+        for i = 0 to posout.nolines[pos] - 1 do
+          let mutable p = posout.pos[pos][i]
           p <- if x - 1 + (p - 1) % deg < deg then p + x - 1 else p + x - 1 - deg
-          if (posout.plow.[pos].[i] > ax.low.[ax.lev].[p]) then ax.low.[ax.lev].[p] <- posout.plow.[pos].[i]
-          if (posout.pupp.[pos].[i] < ax.upp.[ax.lev].[p]) then ax.upp.[ax.lev].[p] <- posout.pupp.[pos].[i]
-          Debug.Assert((ax.low.[ax.lev].[p] <= ax.upp.[ax.lev].[p]), "Unexpected error 321")
+          if (posout.plow[pos][i] > ax.low[ax.lev][p]) then ax.low[ax.lev][p] <- posout.plow[pos][i]
+          if (posout.pupp[pos][i] < ax.upp[ax.lev][p]) then ax.upp[ax.lev][p] <- posout.pupp[pos][i]
+          Debug.Assert((ax.low[ax.lev][p] <= ax.upp[ax.lev][p]), "Unexpected error 321")
         // /* Check if a previously rejected positioned outlet is forced to apply */
         let mutable good = true
         for i = 0 to pos - 1 do
-          if s.[i] = -1 && 0 <> Apply.outletForced deg ax posout i posout.xx.[i] then good <- false
+          if s[i] = -1 && 0 <> Apply.outletForced deg ax posout i posout.xx[i] then good <- false
         if good then
           // recursion with PO forced
           let mutable sPrime = Array.replicate (Array.length s) 0
           sPrime <- Array.copy s
-          sPrime.[pos] <- 1
+          sPrime[pos] <- 1
           dischgCore deg ax sPrime maxch (pos + 1) (depth + 1)
         // rejecting positioned outlet PO
         s[pos] <- -1
-        allowedch <- allowedch - posout.value.[pos]
+        allowedch <- allowedch - posout.value[pos]
         if allowedch + forcedch <= maxch then
           1 // ★★★ ここから脱出するしかない
         else
@@ -313,13 +309,13 @@ module Dischg =
   and private dischgCore deg (ax: Const.TpAxle) (s : int array) maxch pos depth =
     // 1. compute forced and permitted rules, allowedch, forcedch, update s
     let mutable forcedch, allowedch, i = 0, 0, 0
-    while s.[i] < 99 do
-      if   s.[i] > 0 then forcedch <- forcedch + posout.value.[i]; i <- i + 1
-      elif s.[i] < 0 then                                          i <- i + 1
+    while s[i] < 99 do
+      if   s[i] > 0 then forcedch <- forcedch + posout.value[i]; i <- i + 1
+      elif s[i] < 0 then                                          i <- i + 1
       else
-        if   0 <> Apply.outletForced    deg ax posout i posout.xx.[i] then s.[i] <-  1; forcedch <- forcedch + posout.value.[i]
-        elif 0 =  Apply.outletPermitted deg ax posout i posout.xx.[i] then s.[i] <- -1
-        elif posout.value.[i] > 0 then allowedch <- allowedch + posout.value.[i]
+        if   0 <> Apply.outletForced    deg ax posout i posout.xx[i] then s[i] <-  1; forcedch <- forcedch + posout.value[i]
+        elif 0 =  Apply.outletPermitted deg ax posout i posout.xx[i] then s[i] <- -1
+        elif posout.value[i] > 0 then allowedch <- allowedch + posout.value[i]
         i <- i + 1
     // 2. print omitted
     // liftIO $ printf "%d POs: " depth
@@ -327,15 +323,12 @@ module Dischg =
     // 3. check if inequality holds
     if forcedch + allowedch <= maxch then
       printfn "1 %d Inequality holds. Case done." depth
-      () // true end 1
     elif forcedch > maxch then // 4. check reducibility
       let ax1_2 = LibDischargeReduce.TpAxle(low = ax.low, upp = ax.upp, lev = ax.lev)
       let ret   = LibDischargeReduce.Reduce(ax1_2)
       printfn "2 %d reduce done. %b" depth ret.retB
-      () // true end 2
     elif 0 <> dischgCoreSub5 deg ax forcedch allowedch s maxch pos depth then // 5.
       printfn "3 %d dischgCoreSub5() done." depth
-      () // true end 3
     else
       // 6. error
       Debug.Assert(false, "Unexpected error 101")
@@ -354,34 +347,34 @@ module Dischg =
     let v       = Array.replicate (Const.MAXVAL + 2) 0
     let mutable cnt = 1
     for line: int array in xyv do
-      x.[cnt] <- line.[0]
-      y.[cnt] <- line.[1]
-      v.[cnt] <- line.[2]
-      cnt     <- cnt + 1
+      x[cnt] <- line[0]
+      y[cnt] <- line[1]
+      v[cnt] <- line[2]
+      cnt    <- cnt + 1
     let covered = Array.replicate (Const.MAXVAL + 2) 0
     let aux     = Array.replicate (Const.MAXVAL + 2) 0
     let s       = Array.replicate (2 * Const.MAXOUTLETS + 1) 0
-    let nouts   = Const.DIFNOUTS.[deg]
+    let nouts   = Const.DIFNOUTS[deg]
     // 1. omitted
-    x.[0] <- xyv.Length
+    x[0] <- xyv.Length
     // 2. omitted
     // 3. omitted
     // 4. omitted
     // 5.
-    for i in 1..x.[0] do
-      printfn "-->Checking hubcap member (%d,%d,%d)" x.[i] y.[i] v.[i]
+    for i in 1..x[0] do
+      printfn "-->Checking hubcap member (%d,%d,%d)" x[i] y[i] v[i]
       printf ""
       for j in 0..(nouts-1) do
-        posout.xx.[j] <- x.[i]
-        s.[j] <- 0
-      if x.[i] <> y.[i] then
+        posout.xx[j] <- x[i]
+        s[j] <- 0
+      if x[i] <> y[i] then
         for j in nouts..(2 * nouts - 1) do
-          posout.xx.[j] <- y.[i]
-          s.[j] <- 0
-        s.[2 * nouts] <- 99 // to indicate end of list
+          posout.xx[j] <- y[i]
+          s[j] <- 0
+        s[2 * nouts] <- 99 // to indicate end of list
       else
-        s.[nouts] <- 99 // to indicate end of list
-      dischgCore deg ax s v.[i] 0 0
+        s[nouts] <- 99 // to indicate end of list
+      dischgCore deg ax s v[i] 0 0
     ()
 
 
@@ -391,21 +384,11 @@ module Di =
     let tacName = [""; ""; ""; ""; ""; "data/DiTactics05add.txt"; ""; "data/DiTactics07.txt";
       "data/DiTactics08.txt"; "data/DiTactics09.txt"; "data/DiTactics10.txt"; "data/DiTactics11.txt"]
     let readFileTacticsD =
-      File.ReadAllLines tacName.[deg]
+      File.ReadAllLines tacName[deg]
         |> Array.toList
         |> List.map ((fun str -> str.Split " ")
                       >> Array.toList
                       >> (List.filter (not << String.IsNullOrEmpty)))
-    // let readFileGoodConfsD =
-    //   let mutable out = [||]
-    //   let ind = Const.TpDiConfs.Parse <| File.ReadAllText "data/DiGoodConfs.txt"
-    //   for indLine in ind do
-    //     let ret = LibDischargeReduce.TpQuestion(qa = indLine.A, qb = indLine.B, qc = indLine.C, qd = indLine.D)
-    //     //let ret = [|{qa = indLine.A; qb = indLine.B; qc = indLine.C; qd = indLine.D}|] : LibDischargeReduce.TpQuestion array
-    //     out <- Array.append out [|ret|]
-    //   out
-    //let tac2: string list list = [["Degree"; "7"]; ["L0"; "C"; "1"; "-5"]; ["Q.E.D."]]
-    // TpAxle
     let axles0    = Array.init Const.MAXLEV (fun _ -> Array.zeroCreate Const.CARTVERT)
     let axlesLow0 = Array.take Const.CARTVERT (Array.concat [| [|deg|]; (Array.create (5*deg) 5);           (Array.replicate 1000 0) |])
     let axlesUpp0 = Array.take Const.CARTVERT (Array.concat [| [|deg|]; (Array.create (5*deg) Const.INFTY); (Array.replicate 1000 0) |])
@@ -421,7 +404,6 @@ module Di =
     let edgelist = Array.init 12 (fun _ -> Array.init 9 (fun _ -> Array.zeroCreate Const.MAXELIST))
     let used     = Array.replicate Const.CARTVERT false
     let image    = Array.replicate Const.CARTVERT 0
-    // let graphs = readFileGoodConfsD
     let axlepk = LibDischargeReduce.TpAxle(low = aSLow, upp = aSUpp, lev = 0)
     let mutable redpk1 = LibDischargeReduce.TpReducePack1(axle = axlepk, bLow = bLow, bUpp = bUpp, adjmat = LibDischargeReduce.TpAdjmat(adj = adjmat))
     let mutable redpk2 = LibDischargeReduce.TpReducePack2(
@@ -430,8 +412,6 @@ module Di =
       image = LibDischargeReduce.TpVertices(ver = image))
     let readFileGoodConfs = File.ReadAllText "data/GoodConfs.txt" |> Const.TpConfFmt.Parse
     let ret = LibDischargeReduce.ReduceInit(redpk1, redpk2, readFileGoodConfs)
-    // for i = 0 to 632 do
-    //   printfn "%A %A %A %A" ret.[i].qa ret.[i].qb ret.[i].qc ret.[i].qd
     (deg, axles, List.tail readFileTacticsD, 2)
 
   let private caseSplit x =
@@ -469,6 +449,3 @@ module Di =
       | _                                                                     -> false
     makeDisData deg |> until isEnd (caseSplit >> apply >> dischg >> disReduce) |> printfn "%A"
     true
-
-
-
