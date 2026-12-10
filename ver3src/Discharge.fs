@@ -18,7 +18,7 @@ module Const =
   let MAXELIST     = 134            // length of edgelist[a][b]
   let MAXSTACK     = 5              // max height of Astack (see "Reduce")
   let MAXLEV       = 12             // max level of an input line + 1
-  let DIFNOUTS     = [0; 0; 0; 0; 0; 70; 0; 103; 64; 53; 53; 53]
+  let DIFNOUTS     = [0; 0; 0; 0; 0; 8; 0; 103; 64; 53; 53; 53]
   type TpAxle      = {low: int array array; upp: int array array; lev: int}
   type TpPosout    = {number: int array; nolines: int array; value: int array; pos: int array array; plow: int array array; pupp: int array array; xx: int array}
   type TpDiRules   = JsonProvider<"""{"a":[0], "b":[0], "c":[8], "d":[[6]], "e":[[6]], "f":[[6]], "g":[6]}""">
@@ -254,6 +254,7 @@ module Rules =
         if 0 <> doOutlet deg axles  line.Z.[1] line.Z line.B index u v then index <- index + 1
         if 0 <> doOutlet deg axles -line.Z.[1] line.Z line.B index u v then index <- index + 1
     // # データを2回重ねる
+    printfn "nouts: %d" index
     for i = 0 to index - 1 do
       posout.number.[i + index]  <- posout.number.[i]
       posout.nolines.[i + index] <- posout.nolines.[i]
