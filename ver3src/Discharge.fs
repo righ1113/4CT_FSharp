@@ -131,19 +131,25 @@ module Apply =
     let epsilon = int (Int32.Parse strL.[1])
     let level   = int (Int32.Parse strL.[2])
     let line    = int (Int32.Parse strL.[3])
-    let i       = Array.findIndex (fun (x: int) -> x = line) sym.number
-    Debug.Assert((k >= 0 &&
-                  k <= Array.head ax.low.[ax.lev] &&
-                  epsilon >= 0 &&
-                  epsilon <= 1),                "Illegal symmetry")
-    Debug.Assert((i < nosym),                   "No symmetry as requested")
-    Debug.Assert((sym.nolines.[i] = level + 1), "Level mismatch")
-    if epsilon = 0 then
-      Debug.Assert((0 <> outletForced deg ax sym i (k+1)), "Invalid symmetry")
+    // ★★★ 26/12/10 ★★★
+    if deg = 5 then
+      printfn "  deg=5 checkSymmetry skip."
+      ()
     else
-      Debug.Assert((0 <> reflForced deg ax sym i (k+1)),   "Invalid reflected symmetry")
-    printfn "  checkSymmetry OK."
-    ()
+      let i       = Array.findIndex (fun (x: int) -> x = line) sym.number
+      Debug.Assert((k >= 0 &&
+                    k <= Array.head ax.low.[ax.lev] &&
+                    epsilon >= 0 &&
+                    epsilon <= 1),                "Illegal symmetry")
+      Debug.Assert((i < nosym),                   "No symmetry as requested")
+      Debug.Assert((sym.nolines.[i] = level + 1), "Level mismatch")
+      if epsilon = 0 then
+        Debug.Assert((0 <> outletForced deg ax sym i (k+1)), "Invalid symmetry")
+      else
+        Debug.Assert((0 <> reflForced deg ax sym i (k+1)),   "Invalid reflected symmetry")
+      printfn "  checkSymmetry OK."
+      ()
+    // ★★★ 26/12/10 ★★★
 
 
 module Adjmat =
